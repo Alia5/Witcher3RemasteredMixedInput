@@ -40,7 +40,7 @@ static BOOL should_load_extension(void)
     return lstrcmpiA(leaf, "witcher3.exe") == 0;
 }
 
-static const char *const extension_file_names[] = {"Witcher3RemasterdMixedInput.dll", "w3rmi.dll"};
+static const char *const extension_file_names[] = {"Witcher3RemasteredMixedInput.dll", "w3rmi.dll"};
 
 static DWORD WINAPI load_extension(LPVOID param)
 {

@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an idea for Witcher3RemasterdMixedInput
+about: Suggest an idea for Witcher3RemasteredMixedInput
 title: '[FEATURE] '
 labels: enhancement
 assignees: ''
@@ -11,7 +11,6 @@ assignees: ''
 - [ ] I have read/searched the documentation
 - [ ] I have searched existing issues to avoid duplicates
 - [ ] I will not include superfluous LLM generated slop for this issue.
-
 
 ## Is your feature request related to a problem? Please describe
 <!-- A clear and concise description of the problem. Ex. I'm always frustrated when [...] -->

@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/arch/x86/x86asm"
 
-	"github.com/Alia5/Witcher3RemasterdMixedInput/pattern"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/pattern"
 )
 
 var (

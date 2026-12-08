@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Alia5/Witcher3RemasterdMixedInput/game"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/pattern"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/game"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/pattern"
 )
 
 const DirEnv = "W3RMI_GAME_DIR"

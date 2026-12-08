@@ -21,14 +21,14 @@
     "StringFileInfo": {
         "Comments": "Mixed gamepad + mouse/keyboard input for The Witcher 3: Wild Hunt",
         "CompanyName": "Peter Repukat",
-        "FileDescription": "Witcher3RemasterdMixedInput",
+        "FileDescription": "Witcher3RemasteredMixedInput",
         "FileVersion": "0.0.0.0",
-        "InternalName": "Witcher3RemasterdMixedInput",
+        "InternalName": "Witcher3RemasteredMixedInput",
         "LegalCopyright": "Copyright (C) 2026 Peter Repukat - GPL-3.0",
         "LegalTrademarks": "",
-        "OriginalFilename": "Witcher3RemasterdMixedInput.dll",
+        "OriginalFilename": "Witcher3RemasteredMixedInput.dll",
         "PrivateBuild": "",
-        "ProductName": "Witcher3RemasterdMixedInput",
+        "ProductName": "Witcher3RemasteredMixedInput",
         "ProductVersion": "0.0.0.0",
         "SpecialBuild": ""
     },

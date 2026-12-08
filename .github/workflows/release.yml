@@ -85,7 +85,7 @@ jobs:
               uses: softprops/action-gh-release@v3.0.0
               with:
                   tag_name: ${{ steps.build_info.outputs.tag_name }}
-                  name: "Witcher3RemasterdMixedInput ${{ steps.build_info.outputs.version }}"
+                  name: "Witcher3RemasteredMixedInput ${{ steps.build_info.outputs.version }}"
                   body: |
                       ## Installation
 

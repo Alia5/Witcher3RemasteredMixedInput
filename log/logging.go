@@ -12,7 +12,7 @@ const LevelTrace slog.Level = -8
 
 const logDirMode = 0o755
 
-const ExtensionConsolePrefix = "[Witcher3RemasterdMixedInput] "
+const ExtensionConsolePrefix = "[Witcher3RemasteredMixedInput] "
 
 func Trace(msg string, args ...any) {
 	slog.Log(context.Background(), LevelTrace, msg, args...)

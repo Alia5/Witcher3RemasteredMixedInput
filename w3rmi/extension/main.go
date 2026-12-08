@@ -7,15 +7,15 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Alia5/Witcher3RemasterdMixedInput/console"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/log"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/meta"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/mod"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/console"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/log"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/meta"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/mod"
 )
 
 const (
-	logFileName = "Witcher3RemasterdMixedInput.log"
+	logFileName = "Witcher3RemasteredMixedInput.log"
 
 	logLevelEnv   = "W3RMI_LOG_LEVEL"
 	logConsoleEnv = "W3RMI_LOG_CONSOLE"
@@ -59,7 +59,7 @@ func serve() {
 		slog.Error("console unavailable", "err", consoleErr)
 	}
 
-	slog.Info("Witcher3RemasterdMixedInput loaded",
+	slog.Info("Witcher3RemasteredMixedInput loaded",
 		"pid", os.Getpid(),
 		"version", meta.Version,
 		"commit", meta.Commit,

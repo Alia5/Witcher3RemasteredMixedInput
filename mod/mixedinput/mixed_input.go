@@ -9,10 +9,10 @@ import (
 
 	"golang.org/x/arch/x86/x86asm"
 
-	"github.com/Alia5/Witcher3RemasterdMixedInput/game"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/log"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/pattern"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/game"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/log"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/pattern"
 )
 
 const name = "mixed_input"

@@ -3,9 +3,9 @@ package mixedinput_test
 import (
 	"testing"
 
-	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/pattern"
-	"github.com/Alia5/Witcher3RemasterdMixedInput/testing/sigtest"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/pattern"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/testing/sigtest"
 )
 
 func TestSignatures(t *testing.T) {

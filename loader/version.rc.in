@@ -21,7 +21,7 @@ BEGIN
         BEGIN
             VALUE "Comments", "@W3RMI_Comments@"
             VALUE "CompanyName", "@W3RMI_CompanyName@"
-            VALUE "FileDescription", "Witcher3RemasterdMixedInput Loader"
+            VALUE "FileDescription", "Witcher3RemasteredMixedInput Loader"
             VALUE "FileVersion", "@W3RMI_FileVersion@"
             VALUE "InternalName", "@W3RMI_InternalName@"
             VALUE "LegalCopyright", "@W3RMI_LegalCopyright@"

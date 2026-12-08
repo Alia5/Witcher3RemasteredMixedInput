@@ -1,12 +1,12 @@
 {{ $w3rmiVersion := "VERSION_PLACEHOLDER" }}
 
-# github.com/Alia5/Witcher3RemasterdMixedInput
+# github.com/Alia5/Witcher3RemasteredMixedInput
 
-* Name: github.com/Alia5/Witcher3RemasterdMixedInput
+* Name: github.com/Alia5/Witcher3RemasteredMixedInput
 * Version: {{ $w3rmiVersion }}
-* License: [GPL-3.0](https://github.com/Alia5/Witcher3RemasterdMixedInput/blob/main/LICENSE.txt)
+* License: [GPL-3.0](https://github.com/Alia5/Witcher3RemasteredMixedInput/blob/main/LICENSE.txt)
 
-Witcher3RemasterdMixedInput
+Witcher3RemasteredMixedInput
 
 Copyright (C) 2026 Peter Repukat
 

@@ -3,7 +3,7 @@ package mixedinput
 import (
 	"unsafe"
 
-	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/hook"
 )
 
 // A mouse device names the last used device, so mouse events keep it.

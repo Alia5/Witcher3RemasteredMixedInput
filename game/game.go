@@ -1,7 +1,7 @@
 package game
 
 import (
-	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/hook"
 )
 
 const ModuleName = "witcher3.exe"

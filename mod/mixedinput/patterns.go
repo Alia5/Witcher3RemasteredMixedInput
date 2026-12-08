@@ -1,6 +1,6 @@
 package mixedinput
 
-import "github.com/Alia5/Witcher3RemasterdMixedInput/pattern"
+import "github.com/Alia5/Witcher3RemasteredMixedInput/pattern"
 
 const (
 	inputDeviceManagerTypeName = ".?AVCInputDeviceManagerWin32@@"

@@ -1,4 +1,4 @@
-name: Witcher3RemasterdMixedInput Build Base
+name: Witcher3RemasteredMixedInput Build Base
 
 on:
     workflow_call:
@@ -95,12 +95,12 @@ jobs:
               shell: bash
               run: |
                   cd dist
-                  7z a -tzip "Witcher3RemasterdMixedInput-windows_x64${{ inputs.artifact_suffix }}.zip" *
+                  7z a -tzip "Witcher3RemasteredMixedInput-windows_x64${{ inputs.artifact_suffix }}.zip" *
 
             - name: Upload artifact
               if: ${{ inputs.upload_artifacts }}
               uses: actions/upload-artifact@v7.0.1
               with:
-                  name: Witcher3RemasterdMixedInput-windows_x64${{ inputs.artifact_suffix }}
+                  name: Witcher3RemasteredMixedInput-windows_x64${{ inputs.artifact_suffix }}
                   path: dist/*.zip
                   if-no-files-found: error

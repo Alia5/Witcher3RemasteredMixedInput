@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Create a report to help improve Witcher3RemasterdMixedInput
+about: Create a report to help improve Witcher3RemasteredMixedInput
 title: '[BUG] '
 labels: bug
 assignees: ''
@@ -36,13 +36,13 @@ assignees: ''
 
 Please attach log files! By default, the log is written next to the game executable:
 
-- `<The Witcher 3 install dir>/bin/x64_dx12/Witcher3RemasterdMixedInput.log`
+- `<The Witcher 3 install dir>/bin/x64_dx12/Witcher3RemasteredMixedInput.log`
 
 ## Environment
 
 - Platform: [e.g., Steam Deck (Proton 10), Windows 11]
 - Controller: [e.g., Steam Deck built-in, Steam Controller, DualSense]
-- Witcher3RemasterdMixedInput Version: [e.g., v1.0.0]
+- Witcher3RemasteredMixedInput Version: [e.g., v1.0.0]
 - The Witcher 3 Version / Build: [e.g., 5.02]
 
 ## Additional Context

@@ -1,6 +1,6 @@
 set windows-shell := ["powershell.exe", "-NoProfile", "-Command"]
 
-binary_name := "Witcher3RemasterdMixedInput"
+binary_name := "Witcher3RemasteredMixedInput"
 extension_pkg := "./w3rmi/extension"
 loader_dir := "loader"
 dist_dir := "./dist/"
@@ -19,14 +19,14 @@ fixed_version := version_major + "," + version_minor + "," + version_patch + ","
 versioninfo_flags := "-64 -ver-major " + version_major + " -ver-minor " + version_minor + " -ver-patch " + version_patch + " -ver-build " + version_build + " -product-ver-major " + version_major + " -product-ver-minor " + version_minor + " -product-ver-patch " + version_patch + " -product-ver-build " + version_build + " -file-version " + trim_start_match(version, "v") + " -product-version " + trim_start_match(version, "v")
 commit := if os_family() == "windows" { `git rev-parse --short HEAD 2>$null; if ($LASTEXITCODE) { 'unknown' }` } else { `git rev-parse --short HEAD 2>/dev/null || echo unknown` }
 build_time := if os_family() == "windows" { `Get-Date -Format 'yyyy-MM-ddTHH:mm:ssZ'` } else { `date -u '+%Y-%m-%dT%H:%M:%SZ'` }
-ldflags_common := "-X github.com/Alia5/Witcher3RemasterdMixedInput/meta.Version=" + version + " -X github.com/Alia5/Witcher3RemasterdMixedInput/meta.Commit=" + commit + " -X github.com/Alia5/Witcher3RemasterdMixedInput/meta.Date=" + build_time
+ldflags_common := "-X github.com/Alia5/Witcher3RemasteredMixedInput/meta.Version=" + version + " -X github.com/Alia5/Witcher3RemasteredMixedInput/meta.Commit=" + commit + " -X github.com/Alia5/Witcher3RemasteredMixedInput/meta.Date=" + build_time
 ldflags_release := "-s -w " + ldflags_common
 extension_path := join(dist_dir, binary_name + ".dll")
 header_path := join(dist_dir, binary_name + ".h")
 go_licenses_cmd := "go run github.com/google/go-licenses/v2@v2.0.1"
 licenses_template := "licenses.tpl"
 licenses_template_work := if os_family() == "windows" { join(env_var_or_default("TEMP", "."), "w3rmi-licenses.rendered.tpl") } else { "/tmp/w3rmi-licenses.rendered.tpl" }
-licenses_ignore := "github.com/Alia5/Witcher3RemasterdMixedInput"
+licenses_ignore := "github.com/Alia5/Witcher3RemasteredMixedInput"
 licenses_out := join(dist_dir, "licenses.txt")
 export GOOS := "windows"
 export GOARCH := "amd64"
@@ -41,7 +41,7 @@ build-loader type="Debug":
     cmake --build {{ loader_dir }}/build --config {{ type }}
 
 win-resource:
-    goversioninfo {{ versioninfo_flags }} -description "Witcher3RemasterdMixedInput" -o w3rmi/extension/resource_windows_amd64.syso -original-name {{ binary_name }}.dll versioninfo.json
+    goversioninfo {{ versioninfo_flags }} -description "Witcher3RemasteredMixedInput" -o w3rmi/extension/resource_windows_amd64.syso -original-name {{ binary_name }}.dll versioninfo.json
 
 build-w3rmi type="Debug": win-resource
     {{ mkdir_p }} {{ dist_dir }}

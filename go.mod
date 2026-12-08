@@ -1,4 +1,4 @@
-module github.com/Alia5/Witcher3RemasterdMixedInput
+module github.com/Alia5/Witcher3RemasteredMixedInput
 
 go 1.27.4
 

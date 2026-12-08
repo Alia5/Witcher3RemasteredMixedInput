@@ -1,7 +1,7 @@
 package mod
 
 import (
-	"github.com/Alia5/Witcher3RemasterdMixedInput/mod/mixedinput"
+	"github.com/Alia5/Witcher3RemasteredMixedInput/mod/mixedinput"
 )
 
 type Mod interface {

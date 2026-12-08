@@ -21,15 +21,15 @@ jobs:
             matrix:
                 target:
                     - {
-                          artifact: Witcher3RemasterdMixedInput-windows_x64,
-                          archive: "Witcher3RemasterdMixedInput-windows_x64${{ inputs.artifact_suffix }}.zip",
+                          artifact: Witcher3RemasteredMixedInput-windows_x64,
+                          archive: "Witcher3RemasteredMixedInput-windows_x64${{ inputs.artifact_suffix }}.zip",
                       }
         defaults:
             run:
                 working-directory: artifact
         env:
             SIGNSERVER: https://signproxy.1-3-3-7.dev/api/v1/sign
-            BINARIES: Witcher3RemasterdMixedInput.dll dinput8.dll
+            BINARIES: Witcher3RemasteredMixedInput.dll dinput8.dll
             ARCHIVE: ${{ matrix.target.archive }}
         steps:
             - name: Download artifact
