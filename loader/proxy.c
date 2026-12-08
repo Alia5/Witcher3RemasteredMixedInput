@@ -37,7 +37,7 @@ static BOOL should_load_extension(void)
             leaf = c + 1;
         }
     }
-    return lstrcmpiA(leaf, "enshrouded.exe") == 0;
+    return lstrcmpiA(leaf, "witcher3.exe") == 0;
 }
 
 static const char *const extension_file_names[] = {"Witcher3RemasterdMixedInput.dll", "w3rmi.dll"};

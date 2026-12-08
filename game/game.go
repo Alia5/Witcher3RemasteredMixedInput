@@ -1,10 +1,10 @@
 package game
 
 import (
-	"github.com/Alia5/EnshroudedMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
 )
 
-const ModuleName = "enshrouded.exe"
+const ModuleName = "witcher3.exe"
 
 // Module returns the base address and mapped image of the game executable.
 func Module() (uintptr, []byte, error) {

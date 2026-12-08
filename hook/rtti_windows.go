@@ -34,7 +34,7 @@ var (
 	thunkSize       = thunkJumpRel + unsafe.Sizeof(int32(0))
 )
 
-// thunk is `add rcx, imm8; jmp rel32`: the adapter MSVC w3rmits when a method
+// thunk is `add rcx, imm8; jmp rel32`: the adapter MSVC emits when a method
 // table entry forwards to a method of an embedded object. Bytes: the add's
 // opcode, then imm8, then 0xe9 and rel32.
 var thunk = []byte{0x48, 0x83, 0xc1}

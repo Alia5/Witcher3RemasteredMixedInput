@@ -19,7 +19,7 @@
         "FileSubType": "00"
     },
     "StringFileInfo": {
-        "Comments": "Mixed gamepad + mouse/keyboard input for Enshrouded",
+        "Comments": "Mixed gamepad + mouse/keyboard input for The Witcher 3: Wild Hunt",
         "CompanyName": "Peter Repukat",
         "FileDescription": "Witcher3RemasterdMixedInput",
         "FileVersion": "0.0.0.0",

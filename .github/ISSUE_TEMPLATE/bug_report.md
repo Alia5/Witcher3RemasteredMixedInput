@@ -36,14 +36,14 @@ assignees: ''
 
 Please attach log files! By default, the log is written next to the game executable:
 
-- `<Enshrouded install dir>/Witcher3RemasterdMixedInput.log`
+- `<The Witcher 3 install dir>/bin/x64_dx12/Witcher3RemasterdMixedInput.log`
 
 ## Environment
 
 - Platform: [e.g., Steam Deck (Proton 10), Windows 11]
 - Controller: [e.g., Steam Deck built-in, Steam Controller, DualSense]
 - Witcher3RemasterdMixedInput Version: [e.g., v1.0.0]
-- Enshrouded Version / Build: [e.g., 0.9.0.1]
+- The Witcher 3 Version / Build: [e.g., 5.02]
 
 ## Additional Context
 <!-- Add any other context about the problem here -->

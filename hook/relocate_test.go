@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/arch/x86/x86asm"
 
-	"github.com/Alia5/EnshroudedMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
 )
 
 func TestRelocate(t *testing.T) {

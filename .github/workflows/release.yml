@@ -89,7 +89,7 @@ jobs:
                   body: |
                       ## Installation
 
-                      Extract the archive into your Enshrouded install directory (next to `enshrouded.exe`).
+                      Extract the archive into `<The Witcher 3 install dir>/bin/x64_dx12` (next to `witcher3.exe`).
                       On Steam Deck / Linux (Proton), also set the game's launch options to:
                       `WINEDLLOVERRIDES="dinput8=n,b" %command%`
 

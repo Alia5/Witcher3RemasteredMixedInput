@@ -6,14 +6,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Alia5/EnshroudedMixedInput/game"
-	"github.com/Alia5/EnshroudedMixedInput/hook"
-	"github.com/Alia5/EnshroudedMixedInput/pattern"
+	"github.com/Alia5/Witcher3RemasterdMixedInput/game"
+	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasterdMixedInput/pattern"
 )
 
-const DirEnv = "EMI_GAME_DIR"
+const DirEnv = "W3RMI_GAME_DIR"
 
-const defaultDir = `C:\Program Files (x86)\Steam\steamapps\common\Enshrouded`
+const defaultDir = `C:\Program Files (x86)\Steam\steamapps\common\The Witcher 3\bin\x64_dx12`
 
 type Case struct {
 	Name     string
@@ -60,7 +60,7 @@ func resolve(module uintptr, image []byte, c Case) error {
 	return err
 }
 
-// LoadModule maps the named module from EMI_GAME_DIR (default: the Steam
+// LoadModule maps the named module from W3RMI_GAME_DIR (default: the Steam
 // install) and skips the test when it is not there.
 func LoadModule(t *testing.T, name string) (uintptr, []byte) {
 	t.Helper()

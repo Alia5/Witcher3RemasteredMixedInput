@@ -11,7 +11,7 @@ const (
 	devVersion  = "dev"
 	shortCommit = 7
 
-	descriptionTemplate = `EnshroudedMixedInput (EMI)
+	descriptionTemplate = `Witcher3RemasterdMixedInput (W3RMI)
   Version: %s (%s)
            %s
   `

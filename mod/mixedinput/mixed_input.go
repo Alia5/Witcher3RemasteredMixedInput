@@ -1,40 +1,56 @@
 package mixedinput
 
 import (
-	"bytes"
-	"encoding/binary"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"syscall"
 	"unsafe"
 
-	"github.com/Alia5/EnshroudedMixedInput/game"
-	"github.com/Alia5/EnshroudedMixedInput/hook"
-	"github.com/Alia5/EnshroudedMixedInput/keen"
-	"github.com/Alia5/EnshroudedMixedInput/log"
+	"golang.org/x/arch/x86/x86asm"
+
+	"github.com/Alia5/Witcher3RemasterdMixedInput/game"
+	"github.com/Alia5/Witcher3RemasterdMixedInput/hook"
+	"github.com/Alia5/Witcher3RemasterdMixedInput/log"
+	"github.com/Alia5/Witcher3RemasterdMixedInput/pattern"
 )
 
 const name = "mixed_input"
 
+const longMode = 64
+
+const inputModeGamepad = 0
+
 var (
-	ErrJumpTableBaseDisagrees                 = errors.New("updateInputModeFromEvent jump table is not relative to the image base")
-	ErrMouseEventCaseDisagrees                = errors.New("updateInputModeFromEvent mouse event case does not lead to the KeyboardMouse store")
-	ErrActiveStoreOutsideUpdateGameplayAction = errors.New("active state store is not in updateGameplayAction")
+	ErrUnknownKeyCaseNotFound             = errors.New("inputModeFromKey has no single unknown key case")
+	ErrMouseKeyCaseNotFound               = errors.New("inputModeFromKey has no mouse key case")
+	ErrMouseKeyCaseDisagrees              = errors.New("inputModeFromKey mouse key cases do not share the input mode store")
+	ErrKeepInputModeDisagrees             = errors.New("inputModeFromKey unknown key case does not lead past the input mode store")
+	ErrTouchscreenNameNotFound            = errors.New("inputModeFromKey input mode store does not start with CName touchscreen")
+	ErrAnnouncedDeviceNameStoreNotFound   = errors.New("inputModeFromKey has no single announced device name store")
+	ErrDeviceNameStoreDisagrees           = errors.New("device name store does not call GetName through the method table")
+	ErrUpdateOutsideDeviceTable           = errors.New("device name store is not in the input device manager method table")
+	ErrLastUsedDeviceNameSlotOutsideTable = errors.New("GetLastUsedDeviceName slot is outside the input device manager method table")
+	ErrGetNameSlotOutsideTable            = errors.New("GetName slot is outside the mouse device method table")
 )
 
-// MixedInput leaves the input mode unchanged on mouse input. In Gamepad mode the keyboard mouse
-// bindings count alongside the gamepad ones.
+// MixedInput leaves the input mode and the last used device unchanged on mouse input.
 type MixedInput struct {
 	log        *log.TraceLogger
 	installErr error
 
-	mouseEventsKeepInputModePatch   hook.CodePatch
-	updateGameplayActionDetour      hook.Detour
-	addDirectionalActionInputDetour hook.Detour
+	inputModeFromKeyDetour   hook.Detour
+	lastUsedDeviceNamePatch  hook.TablePatch
+	deviceManagerUpdatePatch hook.TablePatch
+	mouseRawInputNamePatch   hook.TablePatch
+	mouseDInputNamePatch     hook.TablePatch
 
-	evaluateGameplayActionHalf uintptr
-	actionEnabledOffset        uintptr
-	actionActiveOffset         uintptr
+	deviceManager             atomic.Uintptr
+	shouldKeepInputMode       atomic.Bool
+	lastUsedDeviceNameOffset  uintptr
+	inputModeOffset           uintptr
+	announcedDeviceNameOffset uintptr
+	touchscreenName           uintptr
 }
 
 func New() *MixedInput {
@@ -54,16 +70,20 @@ func (m *MixedInput) Install() error {
 }
 
 func (m *MixedInput) Installed() (bool, error) {
-	return m.mouseEventsKeepInputModePatch.Installed() &&
-		m.updateGameplayActionDetour.Installed() &&
-		m.addDirectionalActionInputDetour.Installed(), m.installErr
+	return m.inputModeFromKeyDetour.Installed() &&
+		m.lastUsedDeviceNamePatch.Installed() &&
+		m.deviceManagerUpdatePatch.Installed() &&
+		m.mouseRawInputNamePatch.Installed() &&
+		m.mouseDInputNamePatch.Installed(), m.installErr
 }
 
 func (m *MixedInput) Remove() error {
 	return errors.Join(
-		m.addDirectionalActionInputDetour.Restore(),
-		m.updateGameplayActionDetour.Restore(),
-		m.mouseEventsKeepInputModePatch.Restore(),
+		m.mouseDInputNamePatch.Restore(),
+		m.mouseRawInputNamePatch.Restore(),
+		m.deviceManagerUpdatePatch.Restore(),
+		m.inputModeFromKeyDetour.Restore(),
+		m.lastUsedDeviceNamePatch.Restore(),
 	)
 }
 
@@ -73,141 +93,321 @@ func (m *MixedInput) install() error {
 		return err
 	}
 
-	updateInputModeFromEvent, err := hook.FindUniquePattern(module, image, UpdateInputModeFromEventPattern)
+	mouseAxisKeys, err := hook.FindUniquePattern(module, image, MouseAxisKeysPattern)
 	if err != nil {
-		return fmt.Errorf("updateInputModeFromEvent: %w", err)
+		return fmt.Errorf("inputModeFromKey: %w", err)
 	}
 
-	mouseEventEntries, noChangeEntries, err := mouseEventJumpTableEntries(module, image, updateInputModeFromEvent)
+	inputModeFromKey, err := hook.FunctionStart(module, image, mouseAxisKeys)
+	if err != nil {
+		return fmt.Errorf("inputModeFromKey: %w", err)
+	}
+
+	touchscreenName, inputModeOffset, err := inputModeStore(module, image, inputModeFromKey)
 	if err != nil {
 		return err
 	}
 
-	updateGameplayAction, err := hook.FindUniquePattern(module, image, UpdateGameplayActionPattern)
+	announcedDeviceNameOffset, err := announcedDeviceNameDisplacement(module, image, inputModeFromKey)
 	if err != nil {
-		return fmt.Errorf("updateGameplayAction: %w", err)
+		return err
 	}
 
-	activeStore, err := hook.FindUniquePattern(module, image, UpdateGameplayActionActiveStorePattern)
+	getLastUsedDeviceNameOffset, err := getLastUsedDeviceNameDisplacement(module, image, inputModeFromKey)
 	if err != nil {
-		return fmt.Errorf("updateGameplayAction active state store: %w", err)
+		return err
 	}
 
-	activeStoreFunction, err := hook.FunctionStart(module, image, activeStore)
+	deviceNameStore, err := hook.FindUniquePattern(module, image, DeviceNameStorePattern)
 	if err != nil {
-		return fmt.Errorf("updateGameplayAction active state store: %w", err)
+		return fmt.Errorf("device name store: %w", err)
 	}
 
-	if activeStoreFunction != updateGameplayAction {
-		return fmt.Errorf("%w: store at %#x, function at %#x", ErrActiveStoreOutsideUpdateGameplayAction, activeStore, updateGameplayAction)
-	}
-
-	addDirectionalActionInput, err := hook.FindUniquePattern(module, image, AddDirectionalActionInputPattern)
+	getNameSlotOffset, lastUsedDeviceNameOffset, err := deviceNameDisplacements(module, image, deviceNameStore)
 	if err != nil {
-		return fmt.Errorf("addDirectionalActionInput: %w", err)
+		return err
 	}
 
-	m.evaluateGameplayActionHalf = activeStore + evaluateCallEnd +
-		uintptr(int32(binary.LittleEndian.Uint32(image[activeStore-module+evaluateCallRelOffset:])))
-	m.actionEnabledOffset = uintptr(binary.LittleEndian.Uint32(image[updateGameplayAction-module+actionEnabledDispOffset:]))
-	m.actionActiveOffset = uintptr(binary.LittleEndian.Uint32(image[activeStore-module+activeStoreDispOffset:]))
-
-	err = m.mouseEventsKeepInputModePatch.Apply(mouseEventEntries, noChangeEntries)
+	update, err := hook.FunctionStart(module, image, deviceNameStore)
 	if err != nil {
-		return fmt.Errorf("updateInputModeFromEvent jump table: %w", err)
+		return fmt.Errorf("device name store: %w", err)
 	}
 
-	err = m.updateGameplayActionDetour.Apply(updateGameplayAction, syscall.NewCallback(m.updateGameplayAction))
+	deviceManagerTable, err := hook.MethodTable(module, inputDeviceManagerTypeName)
 	if err != nil {
-		return errors.Join(fmt.Errorf("updateGameplayAction: %w", err), m.mouseEventsKeepInputModePatch.Restore())
+		return err
 	}
 
-	err = m.addDirectionalActionInputDetour.Apply(addDirectionalActionInput, syscall.NewCallback(m.addDirectionalActionInput))
+	updateSlot, _, err := hook.SlotOf(module, image, deviceManagerTable, update)
 	if err != nil {
-		return errors.Join(fmt.Errorf("addDirectionalActionInput: %w", err),
-			m.updateGameplayActionDetour.Restore(), m.mouseEventsKeepInputModePatch.Restore())
+		return fmt.Errorf("%w: %w", ErrUpdateOutsideDeviceTable, err)
 	}
 
-	m.log.Debug("hooked input mode and gameplay action evaluation",
-		"updateInputModeFromEvent", fmt.Sprintf("%#x", updateInputModeFromEvent),
-		"mouseEventEntries", fmt.Sprintf("%#x", mouseEventEntries),
-		"updateGameplayAction", fmt.Sprintf("%#x", updateGameplayAction),
-		"evaluateGameplayActionHalf", fmt.Sprintf("%#x", m.evaluateGameplayActionHalf),
-		"actionEnabledOffset", fmt.Sprintf("%#x", m.actionEnabledOffset),
-		"actionActiveOffset", fmt.Sprintf("%#x", m.actionActiveOffset),
-		"addDirectionalActionInput", fmt.Sprintf("%#x", addDirectionalActionInput))
+	deviceManagerEntries := hook.MethodTableEntries(module, image, deviceManagerTable)
+
+	getLastUsedDeviceNameIndex := int(getLastUsedDeviceNameOffset / unsafe.Sizeof(uintptr(0)))
+	if getLastUsedDeviceNameIndex >= len(deviceManagerEntries) {
+		return fmt.Errorf("%w: slot %d of %d", ErrLastUsedDeviceNameSlotOutsideTable,
+			getLastUsedDeviceNameIndex, len(deviceManagerEntries))
+	}
+
+	m.lastUsedDeviceNameOffset = lastUsedDeviceNameOffset
+	m.inputModeOffset = inputModeOffset
+	m.announcedDeviceNameOffset = announcedDeviceNameOffset
+	m.touchscreenName = touchscreenName
+
+	err = m.lastUsedDeviceNamePatch.Apply(deviceManagerTable+getLastUsedDeviceNameOffset,
+		deviceManagerEntries[getLastUsedDeviceNameIndex], syscall.NewCallback(m.lastUsedDeviceName))
+	if err != nil {
+		return fmt.Errorf("input device manager GetLastUsedDeviceName: %w", err)
+	}
+
+	err = m.inputModeFromKeyDetour.Apply(inputModeFromKey, syscall.NewCallback(m.inputModeFromKey))
+	if err != nil {
+		return errors.Join(fmt.Errorf("inputModeFromKey: %w", err), m.lastUsedDeviceNamePatch.Restore())
+	}
+
+	err = m.deviceManagerUpdatePatch.Apply(updateSlot, update, syscall.NewCallback(m.update))
+	if err != nil {
+		return errors.Join(fmt.Errorf("input device manager Update: %w", err),
+			m.inputModeFromKeyDetour.Restore(), m.lastUsedDeviceNamePatch.Restore())
+	}
+
+	err = m.patchMouseDeviceName(module, image, mouseRawInputTypeName, getNameSlotOffset, &m.mouseRawInputNamePatch)
+	if err != nil {
+		return errors.Join(err, m.deviceManagerUpdatePatch.Restore(),
+			m.inputModeFromKeyDetour.Restore(), m.lastUsedDeviceNamePatch.Restore())
+	}
+
+	err = m.patchMouseDeviceName(module, image, mouseDInputTypeName, getNameSlotOffset, &m.mouseDInputNamePatch)
+	if err != nil {
+		return errors.Join(err, m.mouseRawInputNamePatch.Restore(), m.deviceManagerUpdatePatch.Restore(),
+			m.inputModeFromKeyDetour.Restore(), m.lastUsedDeviceNamePatch.Restore())
+	}
+
+	m.log.Debug("hooked input mode and last used device",
+		"inputModeFromKey", fmt.Sprintf("%#x", inputModeFromKey),
+		"touchscreenName", fmt.Sprintf("%#x", touchscreenName),
+		"inputModeOffset", fmt.Sprintf("%#x", inputModeOffset),
+		"announcedDeviceNameOffset", fmt.Sprintf("%#x", announcedDeviceNameOffset),
+		"getLastUsedDeviceNameOffset", fmt.Sprintf("%#x", getLastUsedDeviceNameOffset),
+		"update", fmt.Sprintf("%#x", update),
+		"updateSlot", fmt.Sprintf("%#x", updateSlot),
+		"getNameSlotOffset", fmt.Sprintf("%#x", getNameSlotOffset),
+		"lastUsedDeviceNameOffset", fmt.Sprintf("%#x", lastUsedDeviceNameOffset))
 
 	return nil
 }
 
-// mouseEventJumpTableEntries returns the address of the MouseDown..MouseDoubleClick jump table entries
-// and their replacement, all pointing at the no change case.
-func mouseEventJumpTableEntries(module uintptr, image []byte, updateInputModeFromEvent uintptr) (uintptr, []byte, error) {
-	function := updateInputModeFromEvent - module
-
-	imageBase := updateInputModeFromEvent + imageBaseLeaEnd +
-		uintptr(int32(binary.LittleEndian.Uint32(image[function+imageBaseLeaDispOffset:])))
-	if imageBase != module {
-		return 0, nil, fmt.Errorf("%w: %#x, module at %#x", ErrJumpTableBaseDisagrees, imageBase, module)
+// inputModeStore returns the CName touchscreen address and the input mode displacement of the store all mouse
+// key cases jump to.
+func inputModeStore(module uintptr, image []byte, inputModeFromKey uintptr) (uintptr, uintptr, error) {
+	unknownCases, err := inputModeCases(module, image, inputModeFromKey, UnknownInputModePattern)
+	if err != nil {
+		return 0, 0, err
 	}
 
-	noChangeCase := function + noChangeJumpEnd + uintptr(int8(image[function+noChangeJumpRelOffset]))
-	keyboardMouseCase := function + keyboardMouseCaseOffset
+	if len(unknownCases) != 1 {
+		return 0, 0, fmt.Errorf("%w: %d found", ErrUnknownKeyCaseNotFound, len(unknownCases))
+	}
 
-	jumpTable := uintptr(binary.LittleEndian.Uint32(image[function+jumpTableDispOffset:]))
-	first := jumpTable + uintptr(keen.InputEventTypeMouseDown-jumpTableFirstEventType)*jumpTableEntrySize
-	count := int(keen.InputEventTypeMouseDoubleClick-keen.InputEventTypeMouseDown) + 1
+	keepInputMode, err := caseJumpTarget(module, image, unknownCases[0])
+	if err != nil {
+		return 0, 0, err
+	}
 
-	for i := range count {
-		entry := uintptr(binary.LittleEndian.Uint32(image[first+uintptr(i)*jumpTableEntrySize:]))
-		if entry != keyboardMouseCase {
-			return 0, nil, fmt.Errorf("%w: event type %d leads to %#x, KeyboardMouse store at %#x",
-				ErrMouseEventCaseDisagrees, keen.InputEventTypeMouseDown+keen.InputEventType(i), module+entry, module+keyboardMouseCase)
+	mouseCases, err := inputModeCases(module, image, inputModeFromKey, MouseInputModePattern)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	if len(mouseCases) == 0 {
+		return 0, 0, ErrMouseKeyCaseNotFound
+	}
+
+	setInputMode, err := caseJumpTarget(module, image, mouseCases[0])
+	if err != nil {
+		return 0, 0, err
+	}
+
+	for _, mouseCase := range mouseCases {
+		target, err := caseJumpTarget(module, image, mouseCase)
+		if err != nil {
+			return 0, 0, err
+		}
+
+		if target != setInputMode {
+			return 0, 0, fmt.Errorf("%w: %#x leads to %#x, %#x to %#x",
+				ErrMouseKeyCaseDisagrees, mouseCase, target, mouseCases[0], setInputMode)
 		}
 	}
 
-	return module + first, bytes.Repeat(binary.LittleEndian.AppendUint32(nil, uint32(noChangeCase)), count), nil
+	inputModeOffset, err := inputModeDisplacement(module, image, setInputMode, keepInputMode)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	touchscreenName, _, ok := hook.ReferencedAddressAt(module, image, setInputMode-module)
+	if !ok {
+		return 0, 0, fmt.Errorf("%w: %#x", ErrTouchscreenNameNotFound, setInputMode)
+	}
+
+	return touchscreenName, inputModeOffset, nil
 }
 
-// In Gamepad mode the keyboard mouse half also counts towards the action's active state.
-func (m *MixedInput) updateGameplayAction(action, mode, keyboardMouseModifiers, gamepadModifiers, index, time uintptr) uintptr {
-	m.updateGameplayActionDetour.CallOriginal(action, mode, keyboardMouseModifiers, gamepadModifiers, index, time)
+// inputModeCases returns the matches of p inside inputModeFromKey.
+func inputModeCases(module uintptr, image []byte, inputModeFromKey uintptr, p pattern.Pattern) ([]uintptr, error) {
+	cases := []uintptr{}
 
-	if keen.InputMode(mode) != keen.InputModeGamepad || *(*byte)(unsafe.Pointer(action + m.actionEnabledOffset)) == 0 {
-		return 0
+	for _, hit := range hook.FindPattern(module, image, p) {
+		function, err := hook.FunctionStart(module, image, hit)
+		if errors.Is(err, hook.ErrFunctionNotFound) {
+			continue
+		}
+
+		if err != nil {
+			return nil, err
+		}
+
+		if function == inputModeFromKey {
+			cases = append(cases, hit)
+		}
 	}
 
-	keyboardMouseActive, _, _ := syscall.SyscallN(m.evaluateGameplayActionHalf, action, index, time)
-	if byte(keyboardMouseActive) != 0 {
-		*(*byte)(unsafe.Pointer(action + m.actionActiveOffset)) = 1
-	}
-
-	return 0
+	return cases, nil
 }
 
-// In Gamepad mode the keyboard mouse binding adds its input after the gamepad one.
-func (m *MixedInput) addDirectionalActionInput(input, actions, action, primary, dt uintptr) uintptr {
-	result := m.addDirectionalActionInputDetour.CallOriginal(input, actions, action, primary, dt)
-
-	if *(*keen.InputMode)(unsafe.Pointer(actions)) != keen.InputModeGamepad {
-		return result
+// caseJumpTarget returns where the jmp rel8 closing an inputModeFromKey case leads.
+func caseJumpTarget(module uintptr, image []byte, inputModeCase uintptr) (uintptr, error) {
+	mov, err := x86asm.Decode(image[inputModeCase-module:], longMode)
+	if err != nil {
+		return 0, fmt.Errorf("case at %#x: %w", inputModeCase, err)
 	}
 
-	actionStruct := actions + keen.ActionsHeaderSize + keen.ActionSize*uintptr(byte(action))
-	if *(*byte)(unsafe.Pointer(actionStruct + m.actionActiveOffset)) == 0 {
-		return result
+	target, _, ok := hook.DecodeRelativeJumpAt(module, image, inputModeCase-module+uintptr(mov.Len))
+	if !ok {
+		return 0, fmt.Errorf("case at %#x: %w", inputModeCase, ErrKeepInputModeDisagrees)
 	}
 
-	binding := actionStruct + keen.ActionKeyboardMouseSecondaryBinding
-	if byte(primary) != 0 {
-		binding = actionStruct + keen.ActionKeyboardMousePrimaryBinding
+	return target, nil
+}
+
+// The last instruction from setInputMode up to keepInputMode stores the input mode.
+func inputModeDisplacement(module uintptr, image []byte, setInputMode, keepInputMode uintptr) (uintptr, error) {
+	at := setInputMode
+	last := x86asm.Inst{}
+
+	for at < keepInputMode {
+		inst, err := x86asm.Decode(image[at-module:], longMode)
+		if err != nil {
+			return 0, fmt.Errorf("input mode store at %#x: %w", at, err)
+		}
+
+		last = inst
+		at += uintptr(inst.Len)
 	}
 
-	kind := *(*keen.BindingSourceKind)(unsafe.Pointer(binding + keen.BindingSourceKindOffset))
-	snapshot := *(*float32)(unsafe.Pointer(binding + keen.BindingSnapshotValueOffset))
-	value := bindingAxisValue(keen.GameplayAction(action), kind, snapshot, int64(dt))
+	inputMode, store := last.Args[0].(x86asm.Mem)
+	if at != keepInputMode || last.Op != x86asm.MOV || !store {
+		return 0, fmt.Errorf("%w: %#x to %#x", ErrKeepInputModeDisagrees, setInputMode, keepInputMode)
+	}
 
-	addDirectional((*DirectionalInput)(unsafe.Pointer(input)), directionalSlot(kind), keen.GameplayAction(action), value)
+	return uintptr(inputMode.Disp), nil
+}
 
-	return result
+func announcedDeviceNameDisplacement(module uintptr, image []byte, inputModeFromKey uintptr) (uintptr, error) {
+	stores, err := inputModeCases(module, image, inputModeFromKey, AnnouncedDeviceNameStorePattern)
+	if err != nil {
+		return 0, err
+	}
+
+	if len(stores) != 1 {
+		return 0, fmt.Errorf("%w: %d found", ErrAnnouncedDeviceNameStoreNotFound, len(stores))
+	}
+
+	movListener, err := x86asm.Decode(image[stores[0]-module:], longMode)
+	if err != nil {
+		return 0, fmt.Errorf("announced device name store at %#x: %w", stores[0], err)
+	}
+
+	store := stores[0] + uintptr(movListener.Len)
+
+	inst, err := x86asm.Decode(image[store-module:], longMode)
+	if err != nil {
+		return 0, fmt.Errorf("announced device name store at %#x: %w", store, err)
+	}
+
+	announcedDeviceName, ok := inst.Args[0].(x86asm.Mem)
+	if !ok {
+		return 0, fmt.Errorf("%w: %#x", ErrAnnouncedDeviceNameStoreNotFound, store)
+	}
+
+	return uintptr(announcedDeviceName.Disp), nil
+}
+
+// inputModeFromKey first calls GetLastUsedDeviceName through the input device manager method table.
+func getLastUsedDeviceNameDisplacement(module uintptr, image []byte, inputModeFromKey uintptr) (uintptr, error) {
+	for at := inputModeFromKey; ; {
+		inst, err := x86asm.Decode(image[at-module:], longMode)
+		if err != nil {
+			return 0, fmt.Errorf("inputModeFromKey GetLastUsedDeviceName call at %#x: %w", at, err)
+		}
+
+		getLastUsedDeviceName, indirect := inst.Args[0].(x86asm.Mem)
+		if inst.Op == x86asm.CALL && indirect {
+			return uintptr(getLastUsedDeviceName.Disp), nil
+		}
+
+		at += uintptr(inst.Len)
+	}
+}
+
+// deviceNameDisplacements returns the GetName method table offset and the last used device name offset.
+func deviceNameDisplacements(module uintptr, image []byte, deviceNameStore uintptr) (uintptr, uintptr, error) {
+	at := deviceNameStore - module
+
+	call, err := x86asm.Decode(image[at:], longMode)
+	if err != nil {
+		return 0, 0, fmt.Errorf("device name store at %#x: %w", deviceNameStore, err)
+	}
+
+	getName, ok := call.Args[0].(x86asm.Mem)
+	if !ok {
+		return 0, 0, fmt.Errorf("%w: %#x", ErrDeviceNameStoreDisagrees, deviceNameStore)
+	}
+
+	for at += uintptr(call.Len); ; {
+		inst, err := x86asm.Decode(image[at:], longMode)
+		if err != nil {
+			return 0, 0, fmt.Errorf("device name store at %#x: %w", module+at, err)
+		}
+
+		lastUsedDeviceName, store := inst.Args[0].(x86asm.Mem)
+		if inst.Op == x86asm.MOV && store {
+			return uintptr(getName.Disp), uintptr(lastUsedDeviceName.Disp), nil
+		}
+
+		at += uintptr(inst.Len)
+	}
+}
+
+func (m *MixedInput) patchMouseDeviceName(module uintptr, image []byte, typeName string, getNameSlotOffset uintptr, patch *hook.TablePatch) error {
+	table, err := hook.MethodTable(module, typeName)
+	if err != nil {
+		return err
+	}
+
+	entries := hook.MethodTableEntries(module, image, table)
+
+	index := int(getNameSlotOffset / unsafe.Sizeof(uintptr(0)))
+	if index >= len(entries) {
+		return fmt.Errorf("%w: %s slot %d of %d", ErrGetNameSlotOutsideTable, typeName, index, len(entries))
+	}
+
+	err = patch.Apply(table+getNameSlotOffset, entries[index], syscall.NewCallback(m.mouseDeviceName(patch)))
+	if err != nil {
+		return fmt.Errorf("%s GetName: %w", typeName, err)
+	}
+
+	return nil
 }

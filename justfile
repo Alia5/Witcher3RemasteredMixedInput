@@ -6,7 +6,7 @@ loader_dir := "loader"
 dist_dir := "./dist/"
 mkdir_p := if os_family() == "windows" { "New-Item -ItemType Directory -Force" } else { "mkdir -p" }
 rm_rf := if os_family() == "windows" { "Remove-Item -Recurse -Force -ErrorAction 0" } else { "rm -rf" }
-game_dir := env_var_or_default("W3RMI_GAME_DIR", "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Enshrouded")
+game_dir := env_var_or_default("W3RMI_GAME_DIR", "C:\\Program Files (x86)\\Steam\\steamapps\\common\\The Witcher 3\\bin\\x64_dx12")
 git_version := if os_family() == "windows" { `git describe --tags --always 2>$null; if ($LASTEXITCODE) { 'dev' }` } else { `git describe --tags --always 2>/dev/null || echo dev` }
 raw_version := env_var_or_default("VERSION", git_version)
 version := if raw_version =~ '^v?\d+\.\d+\.\d+' { raw_version } else { "v0.0.0-" + raw_version }

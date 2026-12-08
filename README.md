@@ -7,7 +7,7 @@ use a gamepad and mouse **at the same time**, without the game switching between
 
 - Mouse input no longer switches the game to keyboard/mouse mode. Keyboard input still does.
 - While in gamepad mode, mouse buttons, mouse look and the other keyboard/mouse bindings work alongside the gamepad.
-- In gamepad mode, mouse look follows the gamepad "invert camera" setting.
+- Mouse input no longer changes the last used device, so gamepad button prompts (e.g. PlayStation icons) stay.
 
 ## Installation
 
@@ -44,7 +44,7 @@ a cgo C compiler (e.g. LLVM-MinGW/LLVM-UCRT), and
 just build            # Debug build into dist/
 just build Release    # Release build
 just deploy           # Build and copy into the game directory (W3RMI_GAME_DIR)
-just test             # Tests; signature tests run against enshrouded.exe when found
+just test             # Tests; signature tests run against witcher3.exe when found
 just lint
 ```
 
