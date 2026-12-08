@@ -1,8 +1,8 @@
-module github.com/Alia5/EnshroudedMixedInput
+module github.com/Alia5/Witcher3RemasterdMixedInput
 
-go 1.27.2
+go 1.27.4
 
 require (
-	golang.org/x/arch v0.32.0
-	golang.org/x/sys v0.49.0
+	golang.org/x/arch v0.33.0
+	golang.org/x/sys v0.50.0
 )
