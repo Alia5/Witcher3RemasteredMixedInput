@@ -32,21 +32,25 @@ var (
 	ErrUpdateOutsideDeviceTable           = errors.New("device name store is not in the input device manager method table")
 	ErrLastUsedDeviceNameSlotOutsideTable = errors.New("GetLastUsedDeviceName slot is outside the input device manager method table")
 	ErrGetNameSlotOutsideTable            = errors.New("GetName slot is outside the mouse device method table")
+	ErrRootMenuLoadDisagrees              = errors.New("OpenRootMenu does not load the root menu")
 )
 
-// MixedInput leaves the input mode and the last used device unchanged on mouse input.
+// MixedInput leaves the input mode and the last used device unchanged on mouse input outside menus.
 type MixedInput struct {
 	log        *log.TraceLogger
 	installErr error
 
+	openRootMenuDetour       hook.Detour
 	inputModeFromKeyDetour   hook.Detour
 	lastUsedDeviceNamePatch  hook.TablePatch
 	deviceManagerUpdatePatch hook.TablePatch
 	mouseRawInputNamePatch   hook.TablePatch
 	mouseDInputNamePatch     hook.TablePatch
 
+	guiManager                atomic.Uintptr
 	deviceManager             atomic.Uintptr
 	shouldKeepInputMode       atomic.Bool
+	rootMenuOffset            uintptr
 	lastUsedDeviceNameOffset  uintptr
 	inputModeOffset           uintptr
 	announcedDeviceNameOffset uintptr
@@ -70,7 +74,8 @@ func (m *MixedInput) Install() error {
 }
 
 func (m *MixedInput) Installed() (bool, error) {
-	return m.inputModeFromKeyDetour.Installed() &&
+	return m.openRootMenuDetour.Installed() &&
+		m.inputModeFromKeyDetour.Installed() &&
 		m.lastUsedDeviceNamePatch.Installed() &&
 		m.deviceManagerUpdatePatch.Installed() &&
 		m.mouseRawInputNamePatch.Installed() &&
@@ -84,6 +89,7 @@ func (m *MixedInput) Remove() error {
 		m.deviceManagerUpdatePatch.Restore(),
 		m.inputModeFromKeyDetour.Restore(),
 		m.lastUsedDeviceNamePatch.Restore(),
+		m.openRootMenuDetour.Restore(),
 	)
 }
 
@@ -151,6 +157,22 @@ func (m *MixedInput) install() error {
 			getLastUsedDeviceNameIndex, len(deviceManagerEntries))
 	}
 
+	rootMenuLoad, err := hook.FindUniquePattern(module, image, OpenRootMenuPattern)
+	if err != nil {
+		return fmt.Errorf("OpenRootMenu: %w", err)
+	}
+
+	openRootMenu, err := hook.FunctionStart(module, image, rootMenuLoad)
+	if err != nil {
+		return fmt.Errorf("OpenRootMenu: %w", err)
+	}
+
+	rootMenuOffset, err := rootMenuDisplacement(module, image, rootMenuLoad)
+	if err != nil {
+		return err
+	}
+
+	m.rootMenuOffset = rootMenuOffset
 	m.lastUsedDeviceNameOffset = lastUsedDeviceNameOffset
 	m.inputModeOffset = inputModeOffset
 	m.announcedDeviceNameOffset = announcedDeviceNameOffset
@@ -185,7 +207,16 @@ func (m *MixedInput) install() error {
 			m.inputModeFromKeyDetour.Restore(), m.lastUsedDeviceNamePatch.Restore())
 	}
 
+	err = m.openRootMenuDetour.Apply(openRootMenu, syscall.NewCallback(m.openRootMenu))
+	if err != nil {
+		return errors.Join(fmt.Errorf("OpenRootMenu: %w", err), m.mouseDInputNamePatch.Restore(),
+			m.mouseRawInputNamePatch.Restore(), m.deviceManagerUpdatePatch.Restore(),
+			m.inputModeFromKeyDetour.Restore(), m.lastUsedDeviceNamePatch.Restore())
+	}
+
 	m.log.Debug("hooked input mode and last used device",
+		"openRootMenu", fmt.Sprintf("%#x", openRootMenu),
+		"rootMenuOffset", fmt.Sprintf("%#x", rootMenuOffset),
 		"inputModeFromKey", fmt.Sprintf("%#x", inputModeFromKey),
 		"touchscreenName", fmt.Sprintf("%#x", touchscreenName),
 		"inputModeOffset", fmt.Sprintf("%#x", inputModeOffset),
@@ -410,4 +441,31 @@ func (m *MixedInput) patchMouseDeviceName(module uintptr, image []byte, typeName
 	}
 
 	return nil
+}
+
+func rootMenuDisplacement(module uintptr, image []byte, rootMenuLoad uintptr) (uintptr, error) {
+	movInitData, err := x86asm.Decode(image[rootMenuLoad-module:], longMode)
+	if err != nil {
+		return 0, fmt.Errorf("OpenRootMenu root menu load at %#x: %w", rootMenuLoad, err)
+	}
+
+	load := rootMenuLoad + uintptr(movInitData.Len)
+
+	inst, err := x86asm.Decode(image[load-module:], longMode)
+	if err != nil {
+		return 0, fmt.Errorf("OpenRootMenu root menu load at %#x: %w", load, err)
+	}
+
+	rootMenu, ok := inst.Args[1].(x86asm.Mem)
+	if !ok {
+		return 0, fmt.Errorf("%w: %#x", ErrRootMenuLoadDisagrees, load)
+	}
+
+	return uintptr(rootMenu.Disp), nil
+}
+
+func (m *MixedInput) shouldMixInput() bool {
+	guiManager := m.guiManager.Load()
+
+	return guiManager == 0 || *(*uintptr)(unsafe.Pointer(guiManager + m.rootMenuOffset)) == 0
 }

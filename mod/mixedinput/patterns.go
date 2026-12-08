@@ -58,3 +58,13 @@ var AnnouncedDeviceNameStorePattern = pattern.MustParse("49 8B CE 41 89 85 ?? ??
 //	89 8F disp32          mov   [rdi+last used device name], ecx
 
 var DeviceNameStorePattern = pattern.MustParse("FF 50 ?? 41 B4 01 8B 08 89 8F")
+
+// bool CR4GuiManager::OpenRootMenu(this, CName *name, initData), method table slot 85: replaces the root
+// menu, which IsAnyMenu tests for null. Anchor, unique in the image:
+//
+//	49 8B D8              mov   rbx, r8
+//	48 8B 89 disp32       mov   rcx, [rcx+root menu]
+//	48 8B FA              mov   rdi, rdx
+//	48 85 C9              test  rcx, rcx
+
+var OpenRootMenuPattern = pattern.MustParse("49 8B D8 48 8B 89 ?? ?? ?? ?? 48 8B FA 48 85 C9")

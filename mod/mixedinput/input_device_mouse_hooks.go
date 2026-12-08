@@ -10,7 +10,7 @@ import (
 func (m *MixedInput) mouseDeviceName(patch *hook.TablePatch) func(device, name uintptr) uintptr {
 	return func(device, name uintptr) uintptr {
 		deviceManager := m.deviceManager.Load()
-		if deviceManager == 0 {
+		if deviceManager == 0 || !m.shouldMixInput() {
 			return patch.CallOriginal(device, name)
 		}
 
