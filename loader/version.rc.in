@@ -1,0 +1,40 @@
+#include <winver.h>
+
+@W3RMI_ICON_LINE@
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @W3RMI_FIXED_FileVersion@
+PRODUCTVERSION @W3RMI_FIXED_ProductVersion@
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+#ifdef _DEBUG
+FILEFLAGS VS_FF_DEBUG
+#else
+FILEFLAGS 0x0L
+#endif
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "@W3RMI_LANG_ID@@W3RMI_CHARSET_ID@"
+        BEGIN
+            VALUE "Comments", "@W3RMI_Comments@"
+            VALUE "CompanyName", "@W3RMI_CompanyName@"
+            VALUE "FileDescription", "Witcher3RemasterdMixedInput Loader"
+            VALUE "FileVersion", "@W3RMI_FileVersion@"
+            VALUE "InternalName", "@W3RMI_InternalName@"
+            VALUE "LegalCopyright", "@W3RMI_LegalCopyright@"
+            VALUE "LegalTrademarks", "@W3RMI_LegalTrademarks@"
+            VALUE "OriginalFilename", "dinput8.dll"
+            VALUE "PrivateBuild", "@W3RMI_PrivateBuild@"
+            VALUE "ProductName", "@W3RMI_ProductName@"
+            VALUE "ProductVersion", "@W3RMI_ProductVersion@"
+            VALUE "SpecialBuild", "@W3RMI_SpecialBuild@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x@W3RMI_LANG_ID@, 0x@W3RMI_CHARSET_ID@
+    END
+END
